@@ -121,6 +121,50 @@ def demo(settings: Settings, voice_on: bool = False) -> Path:
     return res.video
 
 
+def demo_file(spec_path: Path, settings: Settings) -> Path:
+    """Demo without API keys: title data and script from a JSON file, stills taken from the trailer itself."""
+    import subprocess
+
+    from . import footage, render, tts
+    from .script import Script
+    from .tmdb import Title
+
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    t = Title(**spec["title"])
+    sc = Script(**spec["script"])
+    out_dir = settings.output_dir / slugify(t.label)
+    work = out_dir / "work"
+    (work / "img").mkdir(parents=True, exist_ok=True)
+
+    print("Downloading the trailer ...")
+    import yt_dlp
+    with yt_dlp.YoutubeDL({"format": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b",
+                           "merge_output_format": "mp4", "outtmpl": str(work / "trailer.%(ext)s"),
+                           "quiet": True, "noplaylist": True}) as ydl:
+        ydl.download([spec["trailer_search"]])
+    trailer = next(iter(sorted(work.glob("trailer.*"))))
+
+    print("Grabbing stills from the trailer ...")
+    dur = footage.probe_duration(trailer)
+    frames = []
+    for i in range(16):
+        ts = dur * (0.08 + 0.62 * i / 15)
+        p = work / "img" / f"frame_{i:02d}.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{ts:.2f}", "-i", str(trailer), "-frames:v", "1", "-q:v", "2", str(p)], check=True)
+        if p.exists():
+            frames.append(p)
+    stills = sorted(frames, key=footage.punch_score, reverse=True)[:6]
+
+    print("Recording the voiceover ...")
+    voice, words = tts.synthesize(sc.spoken, settings, work)
+    print("Rendering ...")
+    res = render.render(t, sc, stills, [], trailer, voice, words, settings, work, out_dir / "reel.mp4", music=render.pick_music())
+    shutil.copy(res.cover, out_dir / "cover.jpg")
+    (out_dir / "caption.txt").write_text(sc.full_caption, encoding="utf-8")
+    print(f"Demo Reel: {res.video} ({res.duration:.1f}s)")
+    return res.video
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="reelbot", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -134,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--no-trailer", action="store_true")
     d = sub.add_parser("demo", help="offline test render with sample images")
     d.add_argument("--voice", action="store_true", help="use the real neural voice (needs internet)")
+    df = sub.add_parser("demo-file", help="demo from a JSON spec (no API keys), e.g. demo/dark.json")
+    df.add_argument("spec")
     args = ap.parse_args(argv)
 
     settings = Settings()
@@ -142,6 +188,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "demo":
         demo(settings, voice_on=args.voice)
+        return 0
+    if args.cmd == "demo-file":
+        demo_file(Path(args.spec), settings)
         return 0
 
     from .picker import auto_pick

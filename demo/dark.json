@@ -1,0 +1,17 @@
+{
+  "title": {
+    "tmdb_id": 70523, "media_type": "tv", "name": "Dark", "year": "2017",
+    "overview": "A missing child sets four families on a frantic hunt for answers as they unearth a mind-bending mystery that spans three generations.",
+    "genres": ["Mystery", "Sci-Fi"], "runtime": "3 seasons", "imdb_rating": "8.7",
+    "providers": [{"name": "Netflix", "logo_url": "https://image.tmdb.org/t/p/w154/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"}]
+  },
+  "script": {
+    "hook": "This show will mess with your head in the best way.",
+    "voiceover": "Dark. A small German town, a dense forest, and a child who simply vanishes. As four families tear the town apart looking for answers, they uncover a mystery that stretches across three generations. It's moody, gripping, and every episode leaves you with one more question. If you love shows that make you think, this one is a must. Save this for your weekend binge, and follow for more picks.",
+    "on_screen_hook": "Pay attention to everything",
+    "caption": "Dark (2017) on Netflix 🌲⏳\nA missing child. Four families. One town full of secrets.\nHave you watched it? Which season broke your brain? 👇",
+    "hashtags": ["dark", "darknetflix", "netflixindia", "webseries", "whattowatch", "bingewatch", "mysteryseries", "scifi", "timetravel", "germanseries", "seriesrecommendation", "netflixseries", "mindbending", "reelsindia"],
+    "watch_if_you_liked": ["Stranger Things", "1899"]
+  },
+  "trailer_search": "ytsearch1:Dark Netflix official trailer season 1"
+}
