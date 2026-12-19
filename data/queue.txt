@@ -1,0 +1,2 @@
+# One title per line. These are used first by `auto`, top to bottom.
+# Optional prefix to force the type:  tv:Dark   movie:Dune 2021

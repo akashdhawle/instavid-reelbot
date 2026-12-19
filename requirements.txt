@@ -1,0 +1,5 @@
+requests>=2.31
+pillow>=10.0
+anthropic>=2.20
+edge-tts>=7.0
+yt-dlp>=2025.1.1

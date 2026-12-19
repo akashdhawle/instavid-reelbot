@@ -1,0 +1,61 @@
+name: Daily Reel
+
+on:
+  schedule:
+    - cron: "30 12 * * *"   # 6:00 PM IST every day
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Optional: a specific title (leave empty to auto-pick)"
+        required: false
+      post:
+        description: "Post to Instagram"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Make the Reel
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_HANDLE: ${{ vars.IG_HANDLE }}
+          # Set the repository variable AUTO_POST=1 once you're happy, so scheduled runs post by themselves.
+          POST: ${{ github.event_name == 'schedule' && vars.AUTO_POST == '1' || inputs.post }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          FLAGS=""
+          if [ "$POST" = "true" ] || [ "$POST" = "1" ]; then FLAGS="--post"; fi
+          if [ -n "$TITLE" ]; then
+            python -m reelbot make "$TITLE" $FLAGS
+          else
+            python -m reelbot auto $FLAGS
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: |
+            output/*/reel.mp4
+            output/*/cover.jpg
+            output/*/caption.txt
+      - name: Save history and queue
+        run: |
+          git config user.name "reelbot"
+          git config user.email "reelbot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Reel history update" && git push
