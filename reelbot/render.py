@@ -380,10 +380,12 @@ def render(t: Title, script: Script, stills: list[Path], posters: list[Path], tr
     use_clips = trailer is not None and settings.use_trailer
     # Mostly fast trailer cuts; a still every 5th shot for the "wow" frames.
     pattern = ["clip", "clip", "clip", "clip", "still"] if use_clips else ["still"]
+    # Without a trailer, cut stills as fast as clips so the Reel keeps moving.
+    still_len = settings.still_seconds if use_clips else min(settings.still_seconds, settings.clip_seconds)
     while acc < body_len - 0.3:
         kind = pattern[len(plan) % len(pattern)]
         plan.append(kind)
-        acc += settings.clip_seconds if kind == "clip" else settings.still_seconds
+        acc += settings.clip_seconds if kind == "clip" else still_len
     clip_starts: list[float] = []
     if use_clips:
         n_clips = plan.count("clip")
@@ -404,7 +406,7 @@ def render(t: Title, script: Script, stills: list[Path], posters: list[Path], tr
             segments.append(seg_clip(trailer, clip_starts[ci], dur, seg_dir / f"s{k + 1:03d}.mp4", trailer_audio))
             ci += 1
         else:
-            dur = min(settings.still_seconds, remaining)
+            dur = min(still_len, remaining)
             bg, fg = body_layers(still_pool[si % len(still_pool)], work, si)
             segments.append(seg_still(bg, fg, dur, seg_dir / f"s{k + 1:03d}.mp4", variant=si + rnd.randint(0, 2)))
             si += 1

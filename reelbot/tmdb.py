@@ -176,7 +176,7 @@ class TMDB:
         imgs = d.get("images", {})
         backdrops = sorted(imgs.get("backdrops", []), key=lambda i: (i.get("iso_639_1") is not None, -i.get("vote_average", 0)))
         posters = sorted(imgs.get("posters", []), key=lambda i: (i.get("iso_639_1") not in ("en", None), -i.get("vote_average", 0)))
-        backdrop_urls = [f"{IMG}/original{b['file_path']}" for b in backdrops[:10]]
+        backdrop_urls = [f"{IMG}/original{b['file_path']}" for b in backdrops[:16]]
         poster_urls = [f"{IMG}/w780{p['file_path']}" for p in posters[:3]]
         if not backdrop_urls and d.get("backdrop_path"):
             backdrop_urls = [f"{IMG}/original{d['backdrop_path']}"]
